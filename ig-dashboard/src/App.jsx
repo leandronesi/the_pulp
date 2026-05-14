@@ -1237,14 +1237,14 @@ export default function App() {
             <section className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 mb-8 fadein">
               <RateCard
                 icon={<Eye size={14} />}
-                label={`Views · ${dateRange}g`}
+                label={`Views reel · ${dateRange}g`}
                 value={fmt(reelTotalPlays)}
                 deltaPct={
                   reelTotalPlays != null && postMetricsAggPrev?.reelViewsTotal != null
                     ? delta(reelTotalPlays, postMetricsAggPrev.reelViewsTotal)
                     : null
                 }
-                info={`Quante volte i reel del periodo sono stati visti. Una "view" è un avvio di playback (non un account unico). Coerente con la card "Tempo reel" qui a fianco: tempo / views = il watch medio mostrato nel pill. Su micro-account cresce a colpi — un reel virale può raddoppiare il totale del periodo.`}
+                info={`Quante volte i reel del periodo sono stati visti — è solo del format reel, non confrontabile col Reach cumulato a fianco (che invece somma il daily reach di TUTTI i contenuti: reel + foto + carousel). Una "view" è un avvio di playback, non un account unico: chi guarda 3 volte conta 3. Coerente con la card "Tempo reel": tempo / views = il watch medio mostrato nel pill.`}
               />
               <RateCard
                 icon={<Clock size={14} />}
@@ -1756,7 +1756,14 @@ export default function App() {
                             tick={{ fontSize: 11, fontFamily: "JetBrains Mono" }}
                             tickFormatter={(v) => `${v.toFixed(v >= 10 ? 0 : 1)}s`}
                           />
-                          <ZAxis type="number" dataKey="z" range={[40, 220]} />
+                          {/* Bubble size = tempo totale di visualizzazione.
+                              Watch medio è l'asse Y (qualità retention),
+                              views è X (diffusione): il tempo totale racconta
+                              il "valore complessivo" del reel — è ortogonale
+                              ai due assi e merita lo z. Range ampio per
+                              rendere visibile la differenza tra reel jackpot
+                              (tante views × lungo watch) e gli altri. */}
+                          <ZAxis type="number" dataKey="z" range={[60, 600]} />
                           <ReferenceLine
                             x={reelWatchMeta.viewsMedian}
                             stroke="rgba(237,229,208,0.25)"
@@ -1803,6 +1810,13 @@ export default function App() {
                         outlier
                       </div>
                     )}
+                    <div className="flex items-center gap-2 text-white/40">
+                      <span className="inline-flex items-center gap-0.5">
+                        <span className="w-1.5 h-1.5 rounded-full bg-white/40" />
+                        <span className="w-3 h-3 rounded-full bg-white/40" />
+                      </span>
+                      dimensione = tempo totale
+                    </div>
                     <div className="text-white/40 ml-auto">
                       mediana views {fmt(reelWatchMeta.viewsMedian)} · mediana watch {reelWatchMeta.watchMedian.toFixed(reelWatchMeta.watchMedian >= 10 ? 0 : 1)}s
                     </div>

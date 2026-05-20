@@ -21,14 +21,14 @@ export const QUADRANT_META = {
   weak: { label: "low reach / low ER", color: "#D98B6F" },
 };
 
-// Quadranti reel: views × watch medio (s). Stessa codifica colori di
+// Quadranti reel: reach × watch medio (s). Stessa codifica colori di
 // QUADRANT_META per affinità visiva ma label dedicati alla domanda reel
-// ("è arrivato a tanti?" × "lo guardano davvero?").
+// ("è arrivato a tanti account unici?" × "lo guardano davvero?").
 export const REEL_WATCH_QUADRANT_META = {
-  hit: { label: "alte views / alto watch", color: "#EDE5D0" },
-  scroll: { label: "alte views / basso watch", color: "#B8823A" },
-  retained: { label: "basse views / alto watch", color: "#7FB3A3" },
-  miss: { label: "basse views / basso watch", color: "#D98B6F" },
+  hit: { label: "alta reach / alto watch", color: "#EDE5D0" },
+  scroll: { label: "alta reach / basso watch", color: "#B8823A" },
+  retained: { label: "bassa reach / alto watch", color: "#7FB3A3" },
+  miss: { label: "bassa reach / basso watch", color: "#D98B6F" },
 };
 
 export const metricOf = (post, name) =>
@@ -348,8 +348,8 @@ export function deriveScatterMeta(posts) {
   };
 }
 
-// Quadranti per scatter reel-specifico (views × watch medio in secondi).
-// Aspetta in input punti {id, views, avgWatchSec}. Mediane come split
+// Quadranti per scatter reel-specifico (reach × watch medio in secondi).
+// Aspetta in input punti {id, reach, avgWatchSec}. Mediane come split
 // + threshold Tukey 1.5·IQR per evidenziare outlier "good".
 // Rileva ripartenza dell'account: il gap di pubblicazione più grande sopra
 // soglia (60g OR 5× la mediana dei gap). Se trovato, il post successivo al
@@ -396,7 +396,7 @@ export function detectRestart(posts) {
 export function deriveReelWatchMeta(points) {
   if (!Array.isArray(points) || !points.length) {
     return {
-      viewsMedian: 0,
+      reachMedian: 0,
       watchMedian: 0,
       quadrants: [],
       byId: {},
@@ -404,16 +404,16 @@ export function deriveReelWatchMeta(points) {
     };
   }
 
-  const viewsValues = points.map((p) => Number(p.views) || 0);
+  const reachValues = points.map((p) => Number(p.reach) || 0);
   const watchValues = points.map((p) => Number(p.avgWatchSec) || 0);
-  const viewsMedian = median(viewsValues);
+  const reachMedian = median(reachValues);
   const watchMedian = median(watchValues);
 
-  const q1V = quantile(viewsValues, 0.25);
-  const q3V = quantile(viewsValues, 0.75);
+  const q1R = quantile(reachValues, 0.25);
+  const q3R = quantile(reachValues, 0.75);
   const q1W = quantile(watchValues, 0.25);
   const q3W = quantile(watchValues, 0.75);
-  const viewsThreshold = q3V + (q3V - q1V) * 1.5;
+  const reachThreshold = q3R + (q3R - q1R) * 1.5;
   const watchThreshold = q3W + (q3W - q1W) * 1.25;
 
   const counts = { hit: 0, scroll: 0, retained: 0, miss: 0 };
@@ -421,7 +421,7 @@ export function deriveReelWatchMeta(points) {
 
   for (const p of points) {
     const quadrant =
-      p.views >= viewsMedian
+      p.reach >= reachMedian
         ? p.avgWatchSec >= watchMedian
           ? "hit"
           : "scroll"
@@ -429,14 +429,14 @@ export function deriveReelWatchMeta(points) {
         ? "retained"
         : "miss";
     const outlierFlag =
-      (p.views >= viewsThreshold && p.avgWatchSec >= watchMedian) ||
-      (p.avgWatchSec >= watchThreshold && p.views >= viewsMedian);
+      (p.reach >= reachThreshold && p.avgWatchSec >= watchMedian) ||
+      (p.avgWatchSec >= watchThreshold && p.reach >= reachMedian);
     counts[quadrant] += 1;
     byId[p.id] = { quadrant, outlierFlag };
   }
 
   return {
-    viewsMedian,
+    reachMedian,
     watchMedian,
     outlierCount: Object.values(byId).filter((m) => m.outlierFlag).length,
     quadrants: Object.entries(counts)

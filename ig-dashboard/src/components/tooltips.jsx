@@ -179,9 +179,9 @@ export function ScatterTooltip({ active, payload }) {
   );
 }
 
-// Tooltip dedicato allo scatter Reel: x=views, y=watch medio per view (s).
-// Mostra anche il tempo totale di visualizzazione del reel, che è la
-// "scala" del punto (= view × watch).
+// Tooltip dedicato allo scatter Reel: x=reach (unique account), y=watch medio
+// per view (s, IG-style: vtt/views). Mostra anche il tempo totale di
+// visualizzazione del reel, che è la "scala" del punto.
 export function ReelWatchTooltip({ active, payload }) {
   if (!active || !payload?.length) return null;
   const d = payload[0].payload;
@@ -211,7 +211,7 @@ export function ReelWatchTooltip({ active, payload }) {
       )}
       <div className="grid grid-cols-2 gap-1 text-[10px]">
         <div>
-          <span className="text-white/50">views</span>
+          <span className="text-white/50">reach</span>
           <span className="text-white font-semibold ml-1">{fmt(d.x)}</span>
         </div>
         <div>
@@ -220,7 +220,13 @@ export function ReelWatchTooltip({ active, payload }) {
             {d.y != null ? `${d.y.toFixed(d.y >= 10 ? 0 : 1)}s` : "—"}
           </span>
         </div>
-        <div className="col-span-2">
+        <div>
+          <span className="text-white/50">views</span>
+          <span className="text-white font-semibold ml-1">
+            {d.views != null ? fmt(d.views) : "—"}
+          </span>
+        </div>
+        <div>
           <span className="text-white/50">tempo totale</span>
           <span className="text-white font-semibold ml-1">
             {d.totalWatchMs != null ? fmtDuration(d.totalWatchMs) : "—"}

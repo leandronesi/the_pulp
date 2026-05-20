@@ -678,9 +678,11 @@ export default function App() {
     [enrichedPosts]
   );
 
-  // Datapoint per il secondo scatter (Reel: views × watch). Solo reel del
+  // Datapoint per il secondo scatter (Reel: reach × watch). Solo reel del
   // periodo con `video_view_total_time` non-null nel latest snapshot — gli
   // altri non hanno dati di watch (NULL per non-reel + reel pre-aprile 2026).
+  // Watch medio resta IG-style (vtt / views), coerente con la card "Tempo reel";
+  // l'asse X è reach (unique account) per leggere la "diffusione vera".
   const reelWatchPoints = useMemo(() => {
     const out = [];
     for (const p of enrichedPosts) {
@@ -688,16 +690,19 @@ export default function App() {
       const hist = postHistory?.[p.id] || [];
       let lastVtt = null;
       let lastViews = null;
+      let lastReach = null;
       for (let i = hist.length - 1; i >= 0; i--) {
         if (hist[i].video_view_total_time != null) {
           lastVtt = hist[i].video_view_total_time;
           lastViews = hist[i].views || 0;
+          lastReach = hist[i].reach || 0;
           break;
         }
       }
-      if (lastVtt == null || lastViews <= 0) continue;
+      if (lastVtt == null || lastViews <= 0 || lastReach <= 0) continue;
       out.push({
         id: p.id,
+        reach: lastReach,
         views: lastViews,
         avgWatchSec: lastVtt / lastViews / 1000,
         totalWatchMs: lastVtt,
@@ -719,7 +724,7 @@ export default function App() {
     () =>
       reelWatchPoints.map((p) => ({
         ...p,
-        x: p.views,
+        x: p.reach,
         y: p.avgWatchSec,
         z: p.totalWatchMs,
         quadrant: reelWatchMeta.byId?.[p.id]?.quadrant || "miss",
@@ -1714,10 +1719,10 @@ export default function App() {
               </section>
             )}
 
-            {/* Reel quality: views × watch medio. Solo reel del periodo con
+            {/* Reel quality: reach × watch medio. Solo reel del periodo con
                 video_view_total_time non-null. Stessa idea dello scatter
-                primario ma su due metriche di formato: "arriva a tanti?"
-                (asse X views) e "lo guardano davvero?" (asse Y watch). */}
+                primario ma su due metriche di formato: "a quanti unique arriva?"
+                (asse X reach) e "lo guardano davvero?" (asse Y watch). */}
             {reelWatchPoints.length >= 2 && (
               <section className="mb-10 fadein">
                 <div className="flex items-baseline justify-between flex-wrap gap-3 mb-6">
@@ -1726,7 +1731,7 @@ export default function App() {
                       <span className="italic">reel</span> quality
                     </h2>
                     <p className="text-xs text-white/40 mono-font mt-1">
-                      views × watch medio · {reelWatchPoints.length} reel · quadranti mediani
+                      reach × watch medio · {reelWatchPoints.length} reel · quadranti mediani
                     </p>
                   </div>
                 </div>
@@ -1743,7 +1748,7 @@ export default function App() {
                           <XAxis
                             type="number"
                             dataKey="x"
-                            name="Views"
+                            name="Reach"
                             stroke="rgba(255,255,255,0.3)"
                             tick={{ fontSize: 11, fontFamily: "JetBrains Mono" }}
                             tickFormatter={fmt}
@@ -1758,14 +1763,14 @@ export default function App() {
                           />
                           {/* Bubble size = tempo totale di visualizzazione.
                               Watch medio è l'asse Y (qualità retention),
-                              views è X (diffusione): il tempo totale racconta
-                              il "valore complessivo" del reel — è ortogonale
-                              ai due assi e merita lo z. Range ampio per
-                              rendere visibile la differenza tra reel jackpot
-                              (tante views × lungo watch) e gli altri. */}
+                              reach è X (diffusione su account unique): il
+                              tempo totale racconta il "valore complessivo"
+                              del reel — è ortogonale ai due assi e merita lo z.
+                              Range ampio per rendere visibile la differenza
+                              tra reel jackpot (alta reach × lungo watch) e gli altri. */}
                           <ZAxis type="number" dataKey="z" range={[60, 600]} />
                           <ReferenceLine
-                            x={reelWatchMeta.viewsMedian}
+                            x={reelWatchMeta.reachMedian}
                             stroke="rgba(237,229,208,0.25)"
                             strokeDasharray="4 4"
                           />
@@ -1818,7 +1823,7 @@ export default function App() {
                       dimensione = tempo totale
                     </div>
                     <div className="text-white/40 ml-auto">
-                      mediana views {fmt(reelWatchMeta.viewsMedian)} · mediana watch {reelWatchMeta.watchMedian.toFixed(reelWatchMeta.watchMedian >= 10 ? 0 : 1)}s
+                      mediana reach {fmt(reelWatchMeta.reachMedian)} · mediana watch {reelWatchMeta.watchMedian.toFixed(reelWatchMeta.watchMedian >= 10 ? 0 : 1)}s
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-2 mt-4">

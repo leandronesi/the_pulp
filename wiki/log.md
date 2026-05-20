@@ -12,6 +12,18 @@ Tipi di kind:
 
 ---
 
+## [2026-05-15] refactor | Scatter reel quality: asse X = reach (non views)
+
+Lo scatter "reel quality" usava `views × watch medio`. Problema: `views` su un reel conta i playback (chi guarda 3 volte conta 3), quindi è metà-diffusione metà-volume di consumo, e si correla forte col bubble `tempo totale = views × watch_medio`. Passato a `reach × watch medio`:
+
+- **X = reach unique** (account che hanno visto il reel almeno una volta) — leggibile come "diffusione vera"
+- **Y = watch medio** in secondi, definizione IG-standard (`vtt / views`), invariata — coerente con la card "Tempo reel" che mostra lo stesso numero
+- **Bubble z = tempo totale** invariato, è l'integrale del consumo
+- Mediane, quadranti (hit/scroll/retained/miss), threshold Tukey 1.5·IQR per outlier ora basati su reach; label quadranti aggiornati da "alte views" a "alta reach"
+- Tooltip mostra ora entrambi (reach + views) per confronto
+
+Modifiche in `analytics.js` (`deriveReelWatchMeta` + `REEL_WATCH_QUADRANT_META`), `App.jsx` (`reelWatchPoints` legge `hist.reach` dal latest snapshot con vtt non-null), `components/tooltips.jsx` (`ReelWatchTooltip`). I reel pre-aprile 2026 senza `video_view_total_time` restano esclusi come prima.
+
 ## [2026-05-13] feat | Backfill daily_snapshot pre-cron (6 mar → 22 apr)
 
 L'archivio `daily_snapshot` partiva dal 23 aprile 2026 (giorno del primo cron). Pre-23-apr era vuoto, e il dashboard mostrava finestra clampata al 23 apr anche se i POST coprivano fino al 6 marzo (restart). Nuovo script `npm run backfill-daily` per ricostruire la storia mancante.

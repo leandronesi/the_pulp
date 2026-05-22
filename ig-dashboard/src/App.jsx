@@ -1027,9 +1027,9 @@ export default function App() {
               <h1 className="display-font text-4xl sm:text-5xl md:text-6xl font-light text-white leading-[0.95] break-words">
                 {account ? (
                   <>
-                    <span className="italic font-light">Solo</span>{" "}
-                    <span className="gradient-text font-medium">
-                      una cosa
+                    <span className="italic font-light">Solo una cosa,</span>{" "}
+                    <span className="italic gradient-text font-medium">
+                      ThePulp
                     </span>
                   </>
                 ) : (

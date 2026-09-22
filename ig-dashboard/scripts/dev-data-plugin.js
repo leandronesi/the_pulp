@@ -65,7 +65,7 @@ async function buildHistory() {
 
   const followerTrend = dailyRes.rows.map((r) => ({
     date: r.date,
-    followers: Number(r.followers_count) || 0,
+    followers: r.followers_count == null ? null : Number(r.followers_count),
     follows: Number(r.follows_count) || 0,
     reach: Number(r.reach) || 0,
     profile_views: Number(r.profile_views) || 0,

@@ -1170,6 +1170,7 @@ export default function App() {
                 const sinceMs = sinceUnix * 1000;
                 const untilMs = untilUnix * 1000;
                 const inRange = followerTrend.filter((d) => {
+                  if (d.followers == null) return false;
                   const t = new Date(`${d.date}T00:00:00Z`).getTime();
                   return t >= sinceMs && t <= untilMs;
                 });

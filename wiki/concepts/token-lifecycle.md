@@ -52,6 +52,12 @@ Risposta include array di Page collegate all'user. `data[0].access_token` è il 
   - L'app Meta viene disabilitata da Meta
   - L'utente perde i ruoli sulla Page (es. rimosso come admin)
 - Errore 401 / code 190 → rigenerare.
+- **Data access 90gg**: anche col Page token "Mai", Meta assegna `data_access_expires_at` a 90 giorni dall'ultima autorizzazione dell'utente. Si rinnova solo se l'utente (Sara) rifà "Generate Access Token" sull'app. Controlla la data nel Debugger.
+- **Cron GitHub spenti**: se il repo resta 60gg senza commit, GitHub disabilita i workflow schedulati (`disabled_inactivity`). Sintomo identico a un token morto. Riattivare con `gh workflow enable <file>.yml`.
+
+## Chi fa cosa
+
+La Pagina è di Sara: solo il suo account vede "The Pulp - Soave Sia il Vento" nel popup OAuth. lnesi è admin dell'**app** The Pulp, non della **Pagina**. Quindi: Sara genera lo short-lived (Explorer → Token utente, **non** il Page token dal menu), lnesi lo apre nel Debugger (icona accanto al token → "Apri nello strumento di gestione") → **Estendi token di accesso** → incolla il token esteso nell'Explorer → `me/accounts` (usare `v25.0`).
 
 ## Procedura di rinnovo (quando il Page token muore)
 

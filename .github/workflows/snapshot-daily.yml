@@ -9,11 +9,29 @@ on:
     - cron: '0 22 * * *'
   workflow_dispatch:  # trigger manuale dalla UI GitHub
 
+permissions:
+  contents: read
+  actions: write  # serve al keepalive qui sotto
+
 jobs:
   snapshot:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      # GitHub disattiva i cron di un repo pubblico dopo 60 giorni senza commit
+      # (successo il 22/11/2026: tutti e tre i workflow in disabled_inactivity).
+      # Riabilitarli via API ogni giorno azzera il contatore senza creare commit.
+      # Non blocca lo snapshot se fallisce.
+      - name: Keepalive workflow
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          for wf in snapshot-daily.yml snapshot-fresh.yml publish-dashboard.yml; do
+            gh workflow enable "$wf"
+          done
+
       - uses: actions/checkout@v5
 
       - uses: actions/setup-node@v5

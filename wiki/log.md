@@ -12,6 +12,44 @@ Tipi di kind:
 
 ---
 
+## [2026-11-30] note | Cron spenti per inattività (2a volta) + backfill 22→29 nov + keepalive
+
+Stesso guasto del 22/09: i 3 workflow in `disabled_inactivity`, ultimo run riuscito 2026-11-22 (ultimo commit su `main` 2026-09-22 → soglia 60gg). Riabilitati con `gh workflow enable`, lanciati a mano snapshot full + publish.
+
+Backfill: `backfill-daily --from=2026-11-22 --to=2026-11-28` (7 giorni). Il 29/11 era già stato scritto parziale dallo snapshot manuale (reach 1, API dice 3): corretto con UPDATE sui soli 5 campi metrici, `followers_count` lasciato. Il backfill NON sovrascrive righe esistenti (COALESCE): per correggere un giorno già scritto serve UPDATE diretto.
+
+Non recuperabili: `followers_count` 22→28/11 (restano NULL, noto 594 al 21/11 e 600 al 29/11, nessuna interpolazione), storie del periodo (Meta le tiene 24h), curve orarie dei post nel buco.
+
+Fix strutturale: step "Keepalive workflow" in `snapshot-daily.yml` che ogni giorno fa `gh workflow enable` sui 3 workflow (permission `actions: write`), così il contatore dei 60gg non scade senza commit. Da verificare dopo il primo run schedulato.
+
+**Scadenza in arrivo: Page token `data_access_expires_at` = 2026-12-21** (vedi entry 2026-09-22): Sara deve rifare "Generate Access Token" sull'app The Pulp prima di quella data.
+
+## [2026-09-22] note | Cron spenti per inattività + rinnovo token + backfill 12→21 set
+
+Due guasti sovrapposti. (1) GitHub ha messo i 3 workflow in `disabled_inactivity` dopo 60 giorni senza commit sul repo: ultimo run riuscito 2026-09-12. (2) Page token invalidato, rigenerato col flow di [concepts/token-lifecycle.md](concepts/token-lifecycle.md) (short-lived di Sara → Estendi nel Debugger → `me/accounts`). Nuovo Page token: `expires_at=0`, ma `data_access_expires_at` = **2026-12-21** (90gg): prima di quella data Sara deve rifare "Generate Access Token" sull'app The Pulp.
+
+Fix: workflow riabilitati (`gh workflow enable`), `backfill-daily --from=2026-09-12 --to=2026-09-21` → 10 giorni di reach/profile_views/interactions recuperati. Non recuperabili: followers_count giornaliero e storie pubblicate nel buco (IG non espone storico).
+
+Note operative: lnesi è admin dell'app ma non ha ruolo sulla Pagina, quindi lo short-lived deve generarlo Sara. `me/accounts` su `v21.0` ha dato errore 190 "Invalid JSON for postcard" con user token; su `v25.0` ok.
+
+## [2026-05-22] ingest | Diagramma interattivo: workflow dashboard IG end-to-end
+
+Nuova pagina HTML in wiki/concepts: [concepts/dashboard-workflow.html](concepts/dashboard-workflow.html). Diagramma a 6 stage (trigger → gate → fetch Graph API → persistenza → analisi AI → output) generato con la skill `workflow-visualizer`. 23 nodi, ~30 archi, ogni edge etichettato con il payload che attraversa (es. `ig_user_id`, `daily_snapshot`, `3 range pre-calc`). Click sui nodi isola il sotto-grafo connesso; hover mostra il dettaglio dal `CLAUDE.md` di `ig-dashboard`.
+
+Motivazione: l'architettura è ormai a tre cammini paralleli (cron headless → Turso, dev locale → Graph API live, GitHub Pages → JSON statico) più la pipeline briefing. Spiegarlo a voce o riassumendo `CLAUDE.md` perde la topologia. Una vista visiva fissa la mappa una volta sola e diventa il punto di partenza per onboard o discussioni di roadmap (es. `Sentinella` come nodo "🔜" rende esplicito il prossimo pezzo).
+
+## [2026-05-20] ingest | Manualino operativo: l'algoritmo di Instagram per Mimmo-boomer
+
+Nuova pagina HTML companion alla concept: [concepts/algoritmo-per-boomers.html](concepts/algoritmo-per-boomers.html). Manualino tattico per i ~10 della redazione del Pulp che gestiscono i nostri post nei primi 30 min dalla pubblicazione. Struttura format-by-format (reel, carosello, foto, storia, tag in storia) con due colonne "Sì/No" per ogni formato + tabella riepilogo screenshotabile da mandare in chat + sezione "5 cose da non fare mai". Tono diretto, zero jargon, zero percentuali, solo gesti.
+
+Motivazione: la concept tecnica risponde al "perché", ma per girare al team serviva una versione "cosa pigiare quando esce un post". Le due pagine si rinforzano: la Mimmo-boomer linka alla concept per chi vuole approfondire, e viceversa.
+
+## [2026-05-20] ingest | Concept: l'algoritmo di Instagram spiegato
+
+Nuova pagina wiki in HTML (variante Karpathy-style con layout/diagrammi più ricchi del markdown puro): [concepts/instagram-algorithm.html](concepts/instagram-algorithm.html). Spiega a chi non lo sa: le 6 superfici di ranking, cosa l'algoritmo massimizza (saved/share > like), il loop test-and-amplify, le vie d'uscita dal bacino follower, miti da disimparare, e le conseguenze pratiche per The Pulp. Include il caso studio della story del 17 maggio 2026 (reach 597 vs 494 follower, shares=7) come evidenza data-driven della regola "shares > 0 ≈ reach sopra-follower".
+
+Motivazione: lavoro analitico ricorrente richiede una base condivisa di vocabolario sull'algoritmo. Senza, ogni briefing rispiega da zero "perché reach < follower è normale" o "cosa significa che il post non è uscito". Pagina HTML perché contiene tabelle multiple e blocchi dati formattati che in markdown perdono leggibilità.
+
 ## [2026-05-15] refactor | Scatter reel quality: asse X = reach (non views)
 
 Lo scatter "reel quality" usava `views × watch medio`. Problema: `views` su un reel conta i playback (chi guarda 3 volte conta 3), quindi è metà-diffusione metà-volume di consumo, e si correla forte col bubble `tempo totale = views × watch_medio`. Passato a `reach × watch medio`:

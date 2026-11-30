@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>The Pulp · Workflow dashboard IG</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #0f0f0f; color: #ffffff; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; min-height: 100vh; }
+  .container { max-width: 1400px; margin: 0 auto; padding: 32px 24px 64px; }
+  header { margin-bottom: 28px; }
+  h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; }
+  .subtitle { color: #888; font-size: 14px; margin-top: 6px; max-width: 720px; line-height: 1.5; }
+  .legend { display: flex; flex-wrap: wrap; gap: 16px; margin: 20px 0 24px; padding: 14px 18px; background: #161616; border: 1px solid #262626; border-radius: 10px; }
+  .legend-item { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #aaa; }
+  .legend-dot { width: 12px; height: 12px; border-radius: 3px; border: 2px solid; }
+
+  .diagram { position: relative; background: #161616; border: 1px solid #262626; border-radius: 12px; padding: 24px; min-height: 1280px; overflow: hidden; }
+  .stage-label { position: absolute; left: 16px; font-size: 11px; font-weight: 600; color: #555; text-transform: uppercase; letter-spacing: 0.12em; pointer-events: none; user-select: none; }
+  .stage-line { position: absolute; left: 0; right: 0; border-top: 1px dashed #1f1f1f; pointer-events: none; }
+
+  .node {
+    position: absolute;
+    min-width: 170px;
+    max-width: 200px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 2px solid;
+    cursor: pointer;
+    transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.2s ease;
+    z-index: 2;
+  }
+  .node:hover { transform: scale(1.04); box-shadow: 0 0 0 4px rgba(255,255,255,0.04), 0 8px 24px rgba(0,0,0,0.4); }
+  .node.active { box-shadow: 0 0 0 3px rgba(255,255,255,0.12), 0 12px 30px rgba(0,0,0,0.6); }
+  .node.dimmed { opacity: 0.18; filter: grayscale(0.5); }
+  .node .icon { font-size: 18px; margin-bottom: 6px; }
+  .node .label { font-size: 13px; font-weight: 700; line-height: 1.25; }
+  .node .sub { font-size: 11px; color: #c7c7c7; opacity: 0.85; margin-top: 4px; line-height: 1.35; }
+
+  /* node types */
+  .n-trigger    { background: #1e3a5f; border-color: #3B82F6; }
+  .n-processing { background: #1a3d2e; border-color: #10B981; }
+  .n-tool       { background: #3d2e1a; border-color: #F59E0B; }
+  .n-output     { background: #3d1a1a; border-color: #EF4444; }
+  .n-store      { background: #1a1a2e; border-color: #6366F1; }
+  .n-decision   { background: #2e1a3d; border-color: #A855F7; }
+
+  svg.wires { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+  svg.wires path { fill: none; stroke: #383838; stroke-width: 1.6; transition: stroke 0.2s ease, opacity 0.2s ease, stroke-width 0.2s ease; }
+  svg.wires path.dimmed { opacity: 0.15; }
+  svg.wires path.highlight { stroke-width: 2.4; opacity: 1 !important; stroke-dasharray: 6 6; animation: dash 1.2s linear infinite; }
+  @keyframes dash { to { stroke-dashoffset: -24; } }
+  svg.wires text { fill: #8a8a8a; font-size: 10px; font-family: -apple-system, sans-serif; }
+  svg.wires text.highlight { fill: #ffffff; }
+
+  .tooltip {
+    position: fixed;
+    background: #1f1f1f; border: 1px solid #2e2e2e; border-radius: 8px;
+    padding: 10px 12px; font-size: 12px; color: #ddd; max-width: 280px;
+    pointer-events: none; z-index: 99; line-height: 1.45;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.5);
+    opacity: 0; transition: opacity 0.12s ease;
+  }
+  .tooltip.show { opacity: 1; }
+  .hint { color: #555; font-size: 11px; margin-top: 16px; text-align: center; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>The Pulp · come funziona il dashboard IG</h1>
+    <p class="subtitle">Sistema dashboard + archivio storico + analista AI per l'account Instagram <strong>The Pulp · Soave Sia il Vento</strong>. Tre cron headless su GitHub Actions alimentano Turso, il browser legge live o dal JSON pre-renderato, e uno script settimanale produce briefing. Click sui nodi per evidenziare i collegamenti, hover per il dettaglio.</p>
+  </header>
+
+  <div class="legend">
+    <div class="legend-item"><span class="legend-dot" style="border-color:#3B82F6;background:#1e3a5f"></span>Trigger</div>
+    <div class="legend-item"><span class="legend-dot" style="border-color:#10B981;background:#1a3d2e"></span>Processing</div>
+    <div class="legend-item"><span class="legend-dot" style="border-color:#F59E0B;background:#3d2e1a"></span>Tool / Servizio</div>
+    <div class="legend-item"><span class="legend-dot" style="border-color:#6366F1;background:#1a1a2e"></span>Data store</div>
+    <div class="legend-item"><span class="legend-dot" style="border-color:#A855F7;background:#2e1a3d"></span>Decisione</div>
+    <div class="legend-item"><span class="legend-dot" style="border-color:#EF4444;background:#3d1a1a"></span>Output</div>
+  </div>
+
+  <div class="diagram" id="diagram">
+
+    <div class="stage-label" style="top: 24px;">1 · TRIGGER</div>
+    <div class="stage-line"  style="top: 60px;"></div>
+
+    <div class="stage-label" style="top: 188px;">2 · GATE / SORGENTE DATI</div>
+    <div class="stage-line"  style="top: 224px;"></div>
+
+    <div class="stage-label" style="top: 360px;">3 · FETCH GRAPH API</div>
+    <div class="stage-line"  style="top: 396px;"></div>
+
+    <div class="stage-label" style="top: 552px;">4 · PERSISTENZA + DERIVATI</div>
+    <div class="stage-line"  style="top: 588px;"></div>
+
+    <div class="stage-label" style="top: 760px;">5 · ANALISI AI</div>
+    <div class="stage-line"  style="top: 796px;"></div>
+
+    <div class="stage-label" style="top: 980px;">6 · SUPERFICI / OUTPUT</div>
+    <div class="stage-line"  style="top: 1016px;"></div>
+
+    <svg class="wires" id="wires" viewBox="0 0 1340 1280" preserveAspectRatio="none"></svg>
+  </div>
+
+  <p class="hint">Tip: click su un nodo per isolare il suo grafo. Click sullo sfondo per resettare.</p>
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+  // ---- Data model -----------------------------------------------------------
+  // Coordinates are in the same coordinate space as the SVG viewBox (1340x1280).
+  // x,y refer to the top-left of the node box (width ~180, height ~80).
+  const NODES = [
+    // STAGE 1 — Triggers
+    { id: "cron-daily",   type: "trigger",    x:  40, y:  82, icon: "⏰", label: "Cron daily",        sub: "GitHub Actions · 22:00 UTC",        tip: "snapshot-daily.yml — `0 22 * * *`. Lancia uno snapshot full giornaliero (profilo, totali, 30 post, audience)." },
+    { id: "cron-fresh",   type: "trigger",    x: 290, y:  82, icon: "⏰", label: "Cron fresh",        sub: "Ogni ora al :05",                    tip: "snapshot-fresh.yml — `5 * * * *`. Solo post pubblicati negli ultimi 7gg, costruisce la curva di crescita dei reel freschi." },
+    { id: "cron-publish", type: "trigger",    x: 540, y:  82, icon: "⏰", label: "Cron publish",      sub: "Ogni ora al :15",                    tip: "publish-dashboard.yml — `15 * * * *`. Rigenera public/data.json e deploya il sito statico." },
+    { id: "dev-browser",  type: "trigger",    x: 800, y:  82, icon: "💻", label: "Dev locale",        sub: "npm run dev · :5180",                tip: "Vite dev server. Apre App.jsx che fetcha live dalla Graph API se TOKEN è valido in src/config.js." },
+    { id: "public-visit", type: "trigger",    x:1090, y:  82, icon: "🌐", label: "Visita pubblica",   sub: "leandronesi.github.io/the_pulp/",    tip: "Visitatore del sito statico su GitHub Pages. Non chiama mai Graph API: legge solo public/data.json già pre-renderato." },
+
+    // STAGE 2 — Gate / sorgente dati
+    { id: "demo-gate",    type: "decision",   x: 800, y: 246, icon: "❓", label: "TOKEN valido?",     sub: "src/config.js",                       tip: "Se TOKEN è '' o contiene il placeholder PASTE…, il dashboard passa in demo mode con dati fake deterministici." },
+    { id: "graph-api",    type: "tool",       x: 290, y: 246, icon: "📡", label: "FB Graph API",      sub: "graph.facebook.com/v21.0",            tip: "Endpoint Meta. Page access token (long-lived, non scade) → ig_user_id → tutte le metriche IG Business." },
+    { id: "fake-data",    type: "tool",       x:1090, y: 246, icon: "🎲", label: "fakeData.js",       sub: "Demo deterministico",                 tip: "Generatore di KPI/post/audience finti, seed basato su dateRange. Permette di lavorare sull'UI senza token reale." },
+
+    // STAGE 3 — Fetch
+    { id: "resolve-ig",   type: "processing", x:  40, y: 418, icon: "🔑", label: "Resolve IG ID",     sub: "PAGE_ID → ig_user_id",                tip: "Prima chiamata: GET /{PAGE_ID}?fields=instagram_business_account. Tutte le altre chiamate usano l'ig_user_id risolto." },
+    { id: "fetch-totals", type: "processing", x: 290, y: 418, icon: "📊", label: "Fetch totali",      sub: "5 metriche × 2 periodi",              tip: "reach, profile_views, website_clicks, accounts_engaged, total_interactions per periodo corrente + precedente in parallelo. Serve i delta." },
+    { id: "fetch-reach",  type: "processing", x: 540, y: 418, icon: "📈", label: "Reach giornaliero", sub: "Time series area chart",              tip: "Daily reach del periodo selezionato. Alimenta il grafico ad area in dashboard e il cumulato in daily_snapshot." },
+    { id: "fetch-posts",  type: "processing", x: 790, y: 418, icon: "📷", label: "Fetch post",        sub: "30 media + insights",                 tip: "GET /media con insights.metric(reach,saved,shares,views) embedded. Fallback senza insights se fallisce." },
+    { id: "fetch-aud",    type: "processing", x:1090, y: 418, icon: "👥", label: "Fetch audience",    sub: "age · gender · city · country",       tip: "follower_demographics in 4 chiamate parallele. ~2-3% dei follower non sono mappati per limiti privacy lato Meta." },
+
+    // STAGE 4 — Persistenza
+    { id: "turso",        type: "store",      x: 100, y: 612, icon: "💾", label: "Turso (libsql)",    sub: "6 tabelle · @libsql/client",          tip: "daily_snapshot · post · post_snapshot · audience_snapshot · run_log · meta. Fallback file locale data/pulp.db se env Turso non setto." },
+    { id: "export-json",  type: "processing", x: 420, y: 612, icon: "📦", label: "Export JSON",        sub: "scripts/export-json.js",              tip: "Pre-renderizza public/data.json con profilo + 30 post + audience + 3 range (7/30/90g). Graph API + Turso per history." },
+    { id: "data-json",    type: "store",      x: 720, y: 612, icon: "📄", label: "public/data.json",   sub: "Artifact build",                       tip: "JSON statico letto da App.jsx quando VITE_USE_STATIC=true. Non contiene mai il token, solo dati derivati." },
+    { id: "memo-derived", type: "processing", x:1020, y: 612, icon: "🧮", label: "useMemo derivati",   sub: "ER · scatter · heatmap",              tip: "Calcoli client-side in App.jsx: engagementRate, reachChartData, enrichedPosts, scatterByType, contentMix, heatmap 7×6." },
+
+    // STAGE 5 — Analisi AI
+    { id: "briefing",     type: "processing", x: 280, y: 820, icon: "📝", label: "Briefing script",   sub: "npm run briefing · 7g default",       tip: "scripts/briefing.js — legge slice da Turso, calcola delta, chiama OpenAI per le sezioni narrative, scrive markdown." },
+    { id: "openai",       type: "tool",       x: 620, y: 820, icon: "🤖", label: "OpenAI API",        sub: "gpt-5.4-mini · narrative",            tip: "Genera le sezioni in italiano nel brand voice The Pulp. Flag --no-llm disponibile per output puramente numerico." },
+    { id: "skills",       type: "tool",       x: 960, y: 820, icon: "🧠", label: "Claude skills",     sub: "pulp-briefing · 7 step",              tip: ".claude/skills/pulp-briefing/SKILL.md guida il workflow analitico (validate → compute → aggregate → benchmark → identify → recommend)." },
+
+    // STAGE 6 — Output
+    { id: "dashboard-live",  type: "output",  x:  80, y: 1042, icon: "📈", label: "Dashboard live",   sub: "localhost:5180",                       tip: "Vite dev. Header → KPI 4 card → reach panel → content mix → scatter+grid post → heatmap → audience. Tutto client-side." },
+    { id: "github-pages",    type: "output",  x: 420, y: 1042, icon: "🚀", label: "GitHub Pages",     sub: "/the_pulp/ statico",                   tip: "Sito pubblico pre-renderato. Token mai esposto. Build con VITE_USE_STATIC=true legge data.json invece di chiamare Meta." },
+    { id: "briefing-md",     type: "output",  x: 760, y: 1042, icon: "📰", label: "Briefing markdown",sub: "reports/briefing-*.md",                tip: "Output gitignorato. Settimanale di default, override via --period=14d|30d|90d. Pensato per essere condiviso via Gmail MCP." },
+    { id: "anomaly-alert",   type: "output",  x:1090, y: 1042, icon: "🔔", label: "Sentinella",       sub: "🔜 cali sospetti",                     tip: "Roadmap: cron giornaliero che flagga drop di reach/ER/follower e manda alert via email/push. Non ancora implementato." },
+  ];
+
+  const EDGES = [
+    // Triggers → sources
+    { from: "cron-daily",   to: "graph-api",    label: "full snapshot" },
+    { from: "cron-fresh",   to: "graph-api",    label: "post ultimi 7g" },
+    { from: "cron-publish", to: "export-json",  label: "trigger build" },
+    { from: "dev-browser",  to: "demo-gate",    label: "carica App.jsx" },
+    { from: "public-visit", to: "data-json",    label: "fetch /data.json" },
+
+    // Decision branches
+    { from: "demo-gate",    to: "graph-api",    label: "TOKEN ok" },
+    { from: "demo-gate",    to: "fake-data",    label: "TOKEN vuoto" },
+
+    // Graph API fan-out
+    { from: "graph-api",    to: "resolve-ig",   label: "PAGE_ID" },
+    { from: "resolve-ig",   to: "fetch-totals", label: "ig_user_id" },
+    { from: "resolve-ig",   to: "fetch-reach",  label: "ig_user_id" },
+    { from: "resolve-ig",   to: "fetch-posts",  label: "ig_user_id" },
+    { from: "resolve-ig",   to: "fetch-aud",    label: "ig_user_id" },
+
+    // Fetch → Turso (cron path)
+    { from: "fetch-totals", to: "turso",        label: "daily_snapshot" },
+    { from: "fetch-reach",  to: "turso",        label: "daily reach" },
+    { from: "fetch-posts",  to: "turso",        label: "post + post_snapshot" },
+    { from: "fetch-aud",    to: "turso",        label: "audience_snapshot" },
+
+    // Fetch → derived (live path)
+    { from: "fetch-totals", to: "memo-derived", label: "KPI + delta" },
+    { from: "fetch-posts",  to: "memo-derived", label: "enriched posts" },
+    { from: "fetch-aud",    to: "memo-derived", label: "demographics" },
+    { from: "fake-data",    to: "memo-derived", label: "dati demo" },
+
+    // Export pipeline
+    { from: "turso",        to: "export-json",  label: "history merge" },
+    { from: "graph-api",    to: "export-json",  label: "fresh fetch" },
+    { from: "export-json",  to: "data-json",    label: "3 range pre-calc" },
+
+    // Briefing pipeline
+    { from: "turso",        to: "briefing",     label: "slice 7g" },
+    { from: "skills",       to: "briefing",     label: "workflow 7 step" },
+    { from: "openai",       to: "briefing",     label: "narrativa IT" },
+
+    // Outputs
+    { from: "memo-derived", to: "dashboard-live", label: "render React" },
+    { from: "data-json",    to: "github-pages",   label: "deploy artifact" },
+    { from: "briefing",     to: "briefing-md",    label: "markdown" },
+    { from: "turso",        to: "anomaly-alert",  label: "(futuro) check daily" },
+  ];
+
+  // ---- Render --------------------------------------------------------------
+  const diagram = document.getElementById("diagram");
+  const wires   = document.getElementById("wires");
+  const tooltip = document.getElementById("tooltip");
+
+  const nodeRefs = {};
+
+  const NODE_W = 180;
+  const NODE_H = 84;
+
+  // Build nodes
+  for (const n of NODES) {
+    const el = document.createElement("div");
+    el.className = `node n-${n.type}`;
+    el.style.left = n.x + "px";
+    el.style.top  = n.y + "px";
+    el.style.width = NODE_W + "px";
+    el.innerHTML = `
+      <div class="icon">${n.icon}</div>
+      <div class="label">${n.label}</div>
+      <div class="sub">${n.sub}</div>
+    `;
+    el.dataset.id = n.id;
+    el.addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleHighlight(n.id);
+    });
+    el.addEventListener("mousemove", (e) => {
+      tooltip.classList.add("show");
+      tooltip.textContent = n.tip;
+      tooltip.style.left = (e.clientX + 14) + "px";
+      tooltip.style.top  = (e.clientY + 14) + "px";
+    });
+    el.addEventListener("mouseleave", () => {
+      tooltip.classList.remove("show");
+    });
+    diagram.appendChild(el);
+    nodeRefs[n.id] = { el, node: n };
+  }
+
+  diagram.addEventListener("click", () => clearHighlight());
+
+  // Border-color helper to color edges with source border
+  function borderColor(type) {
+    return ({
+      trigger:    "#3B82F6",
+      processing: "#10B981",
+      tool:       "#F59E0B",
+      output:     "#EF4444",
+      store:      "#6366F1",
+      decision:   "#A855F7",
+    })[type] || "#444";
+  }
+
+  // Build edges with curved paths
+  const wirePaths = [];
+  const SVG_NS = "http://www.w3.org/2000/svg";
+
+  function nodeAnchors(n) {
+    return {
+      top:    { x: n.x + NODE_W / 2, y: n.y },
+      bottom: { x: n.x + NODE_W / 2, y: n.y + NODE_H },
+      left:   { x: n.x,              y: n.y + NODE_H / 2 },
+      right:  { x: n.x + NODE_W,     y: n.y + NODE_H / 2 },
+    };
+  }
+
+  function pickAnchors(a, b) {
+    // Prefer vertical flow (bottom of A → top of B) when B is below A.
+    if (b.y > a.y + NODE_H / 2) {
+      return [nodeAnchors(a).bottom, nodeAnchors(b).top];
+    }
+    if (b.y + NODE_H < a.y) {
+      return [nodeAnchors(a).top, nodeAnchors(b).bottom];
+    }
+    // Otherwise pick horizontal flow.
+    if (b.x > a.x) {
+      return [nodeAnchors(a).right, nodeAnchors(b).left];
+    }
+    return [nodeAnchors(a).left, nodeAnchors(b).right];
+  }
+
+  for (const e of EDGES) {
+    const a = NODES.find(n => n.id === e.from);
+    const b = NODES.find(n => n.id === e.to);
+    if (!a || !b) continue;
+    const [pa, pb] = pickAnchors(a, b);
+
+    const dx = pb.x - pa.x;
+    const dy = pb.y - pa.y;
+
+    // Cubic Bezier — control points biased to whichever axis dominates.
+    let c1x, c1y, c2x, c2y;
+    if (Math.abs(dy) >= Math.abs(dx)) {
+      c1x = pa.x;
+      c1y = pa.y + dy * 0.45;
+      c2x = pb.x;
+      c2y = pb.y - dy * 0.45;
+    } else {
+      c1x = pa.x + dx * 0.45;
+      c1y = pa.y;
+      c2x = pb.x - dx * 0.45;
+      c2y = pb.y;
+    }
+
+    const path = document.createElementNS(SVG_NS, "path");
+    path.setAttribute("d", `M ${pa.x},${pa.y} C ${c1x},${c1y} ${c2x},${c2y} ${pb.x},${pb.y}`);
+    path.setAttribute("stroke", borderColor(a.type));
+    path.setAttribute("marker-end", `url(#arrow-${a.type})`);
+    path.dataset.from = e.from;
+    path.dataset.to   = e.to;
+    wires.appendChild(path);
+
+    // Edge label at midpoint of bezier (approx)
+    const mid = bezierMid(pa, {x: c1x, y: c1y}, {x: c2x, y: c2y}, pb);
+    const text = document.createElementNS(SVG_NS, "text");
+    text.setAttribute("x", mid.x);
+    text.setAttribute("y", mid.y - 4);
+    text.setAttribute("text-anchor", "middle");
+    text.dataset.from = e.from;
+    text.dataset.to   = e.to;
+    text.textContent = e.label;
+    // background box (rect) for readability
+    const bgPad = 4;
+    const bbox = { w: e.label.length * 6 + bgPad * 2, h: 14 };
+    const rect = document.createElementNS(SVG_NS, "rect");
+    rect.setAttribute("x", mid.x - bbox.w / 2);
+    rect.setAttribute("y", mid.y - 14);
+    rect.setAttribute("width", bbox.w);
+    rect.setAttribute("height", bbox.h);
+    rect.setAttribute("rx", 4);
+    rect.setAttribute("fill", "#161616");
+    rect.setAttribute("stroke", "#222");
+    rect.dataset.from = e.from;
+    rect.dataset.to   = e.to;
+    wires.appendChild(rect);
+    wires.appendChild(text);
+
+    wirePaths.push({ path, text, rect, edge: e });
+  }
+
+  function bezierMid(p0, p1, p2, p3) {
+    const t = 0.5;
+    const x = (1-t)**3 * p0.x + 3*(1-t)**2*t * p1.x + 3*(1-t)*t**2 * p2.x + t**3 * p3.x;
+    const y = (1-t)**3 * p0.y + 3*(1-t)**2*t * p1.y + 3*(1-t)*t**2 * p2.y + t**3 * p3.y;
+    return { x, y };
+  }
+
+  // SVG arrowheads, one per type for color match
+  const defs = document.createElementNS(SVG_NS, "defs");
+  for (const type of ["trigger","processing","tool","output","store","decision"]) {
+    const marker = document.createElementNS(SVG_NS, "marker");
+    marker.setAttribute("id", `arrow-${type}`);
+    marker.setAttribute("viewBox", "0 0 10 10");
+    marker.setAttribute("refX", "8");
+    marker.setAttribute("refY", "5");
+    marker.setAttribute("markerWidth", "7");
+    marker.setAttribute("markerHeight", "7");
+    marker.setAttribute("orient", "auto-start-reverse");
+    const polygon = document.createElementNS(SVG_NS, "path");
+    polygon.setAttribute("d", "M 0 0 L 10 5 L 0 10 z");
+    polygon.setAttribute("fill", borderColor(type));
+    marker.appendChild(polygon);
+    defs.appendChild(marker);
+  }
+  wires.insertBefore(defs, wires.firstChild);
+
+  // ---- Interaction ---------------------------------------------------------
+  let activeId = null;
+
+  function toggleHighlight(id) {
+    if (activeId === id) {
+      clearHighlight();
+      return;
+    }
+    activeId = id;
+    // Find connected nodes (incoming + outgoing, 1-hop)
+    const connected = new Set([id]);
+    for (const e of EDGES) {
+      if (e.from === id) connected.add(e.to);
+      if (e.to === id) connected.add(e.from);
+    }
+
+    for (const nid in nodeRefs) {
+      const ref = nodeRefs[nid];
+      ref.el.classList.remove("active", "dimmed");
+      if (nid === id) ref.el.classList.add("active");
+      else if (!connected.has(nid)) ref.el.classList.add("dimmed");
+    }
+
+    for (const wp of wirePaths) {
+      const touches = wp.edge.from === id || wp.edge.to === id;
+      wp.path.classList.remove("highlight", "dimmed");
+      wp.text.classList.remove("highlight");
+      wp.rect.classList.remove("highlight");
+      if (touches) {
+        wp.path.classList.add("highlight");
+        wp.text.classList.add("highlight");
+      } else {
+        wp.path.classList.add("dimmed");
+        wp.text.style.opacity = "0.15";
+        wp.rect.style.opacity = "0.15";
+      }
+    }
+  }
+
+  function clearHighlight() {
+    activeId = null;
+    for (const nid in nodeRefs) {
+      nodeRefs[nid].el.classList.remove("active", "dimmed");
+    }
+    for (const wp of wirePaths) {
+      wp.path.classList.remove("highlight", "dimmed");
+      wp.text.classList.remove("highlight");
+      wp.rect.classList.remove("highlight");
+      wp.text.style.opacity = "";
+      wp.rect.style.opacity = "";
+    }
+  }
+</script>
+</body>
+</html>

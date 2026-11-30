@@ -1,0 +1,616 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>L'algoritmo di Instagram, spiegato — wiki The Pulp</title>
+<style>
+  :root {
+    --bg-1: #164F3F;
+    --bg-2: #0B3A30;
+    --bg-3: #052019;
+    --cream: #EDE5D0;
+    --cream-dim: rgba(237,229,208,0.66);
+    --cream-faint: rgba(237,229,208,0.38);
+    --gold: #D4A85C;
+    --terracotta: #B8823A;
+    --sage: #7FB3A3;
+    --soft-red: #D98B6F;
+    --rule: rgba(237,229,208,0.10);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Fraunces", "Iowan Old Style", Georgia, serif;
+    color: var(--cream);
+    background: radial-gradient(ellipse at top, var(--bg-1) 0%, var(--bg-2) 45%, var(--bg-3) 100%);
+    min-height: 100vh;
+    line-height: 1.55;
+    font-size: 17px;
+  }
+  .mono { font-family: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  .wrap {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 64px 28px 120px;
+  }
+  header.page {
+    border-bottom: 1px solid var(--rule);
+    padding-bottom: 28px;
+    margin-bottom: 36px;
+  }
+  .kicker {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--cream-faint);
+    margin-bottom: 14px;
+  }
+  h1 {
+    font-weight: 300;
+    font-size: 44px;
+    line-height: 1.1;
+    margin: 0 0 14px;
+    letter-spacing: -0.01em;
+  }
+  h1 em {
+    font-style: italic;
+    color: var(--gold);
+    font-weight: 300;
+  }
+  .lede {
+    color: var(--cream-dim);
+    font-size: 18px;
+    max-width: 64ch;
+  }
+  nav.toc {
+    border: 1px solid var(--rule);
+    border-radius: 16px;
+    padding: 18px 22px;
+    margin-bottom: 44px;
+    background: rgba(255,255,255,0.02);
+  }
+  nav.toc .label {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 10px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--cream-faint);
+    margin-bottom: 10px;
+  }
+  nav.toc ol {
+    margin: 0;
+    padding: 0 0 0 18px;
+    columns: 2;
+    column-gap: 28px;
+  }
+  nav.toc li {
+    margin-bottom: 4px;
+    font-size: 14px;
+  }
+  nav.toc a {
+    color: var(--cream);
+    text-decoration: none;
+    border-bottom: 1px dashed transparent;
+  }
+  nav.toc a:hover {
+    border-bottom-color: var(--gold);
+  }
+  h2 {
+    font-weight: 400;
+    font-size: 28px;
+    line-height: 1.15;
+    margin: 56px 0 10px;
+    letter-spacing: -0.005em;
+  }
+  h2 .num {
+    font-family: "JetBrains Mono", monospace;
+    color: var(--gold);
+    font-size: 14px;
+    font-weight: 500;
+    margin-right: 12px;
+    vertical-align: middle;
+  }
+  h3 {
+    font-weight: 500;
+    font-size: 17px;
+    margin: 28px 0 6px;
+    color: var(--cream);
+  }
+  p { margin: 0 0 14px; }
+  p, li {
+    color: var(--cream-dim);
+  }
+  strong { color: var(--cream); font-weight: 600; }
+  em.term { color: var(--gold); font-style: italic; }
+  a.inline {
+    color: var(--sage);
+    text-decoration: none;
+    border-bottom: 1px solid rgba(127,179,163,0.35);
+  }
+  a.inline:hover { border-bottom-color: var(--sage); }
+  ul, ol { padding-left: 20px; margin: 0 0 18px; }
+  li { margin-bottom: 6px; }
+  .claim {
+    border-left: 2px solid var(--gold);
+    padding: 4px 0 4px 18px;
+    margin: 14px 0 22px;
+    color: var(--cream);
+    font-size: 18px;
+    line-height: 1.45;
+  }
+  .claim::before {
+    content: "claim";
+    display: block;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 10px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--cream-faint);
+    margin-bottom: 4px;
+  }
+  .data {
+    border: 1px solid var(--rule);
+    border-radius: 12px;
+    padding: 14px 18px;
+    background: rgba(0,0,0,0.18);
+    font-family: "JetBrains Mono", monospace;
+    font-size: 13px;
+    color: var(--cream);
+    margin: 18px 0 22px;
+    overflow-x: auto;
+  }
+  .data .h {
+    color: var(--cream-faint);
+    font-size: 10px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .data pre { margin: 0; white-space: pre; }
+  table.kv {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 6px 0 22px;
+    font-size: 14px;
+  }
+  table.kv th, table.kv td {
+    text-align: left;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--rule);
+    color: var(--cream-dim);
+    vertical-align: top;
+  }
+  table.kv th {
+    color: var(--cream-faint);
+    font-weight: 500;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+  .myth {
+    display: flex;
+    gap: 16px;
+    align-items: baseline;
+    border-left: 2px solid var(--soft-red);
+    padding: 4px 0 4px 16px;
+    margin: 12px 0;
+  }
+  .myth .tag {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--soft-red);
+    flex-shrink: 0;
+    min-width: 60px;
+  }
+  .myth p { margin: 0; }
+  .truth {
+    border-left: 2px solid var(--sage);
+    padding: 4px 0 4px 16px;
+    margin: 12px 0;
+  }
+  .truth::before {
+    content: "in realtà";
+    display: block;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 10px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--sage);
+    margin-bottom: 4px;
+  }
+  .pulp-call {
+    margin: 30px 0;
+    padding: 20px 22px;
+    border: 1px dashed var(--gold);
+    border-radius: 14px;
+    background: rgba(212,168,92,0.04);
+  }
+  .pulp-call .label {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 10px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 8px;
+  }
+  .pulp-call p { color: var(--cream); }
+  footer.page {
+    margin-top: 80px;
+    padding-top: 24px;
+    border-top: 1px solid var(--rule);
+    color: var(--cream-faint);
+    font-family: "JetBrains Mono", monospace;
+    font-size: 12px;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  footer.page a { color: var(--cream-dim); text-decoration: none; border-bottom: 1px dashed var(--rule); }
+  hr.sec { border: none; border-top: 1px solid var(--rule); margin: 56px 0 0; }
+  @media (max-width: 600px) {
+    .wrap { padding: 40px 20px 80px; }
+    h1 { font-size: 34px; }
+    nav.toc ol { columns: 1; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="page">
+  <div class="kicker">wiki · concepts · per chi non lo sa</div>
+  <h1>L'algoritmo di <em>Instagram</em>, spiegato</h1>
+  <p class="lede">
+    Una pagina per chi non l'ha mai studiato. Cosa decide chi vede cosa, come
+    si misura davvero la "spinta", e perché la maggior parte dei consigli che
+    girano (orari magici, hashtag, posta-ogni-giorno) o sono datati o sono falsi.
+  </p>
+</header>
+
+<nav class="toc">
+  <div class="label">indice</div>
+  <ol>
+    <li><a href="#non-uno">Non c'è un algoritmo</a></li>
+    <li><a href="#cosa-vuole">Cosa vuole massimizzare</a></li>
+    <li><a href="#segnali">I segnali che usa</a></li>
+    <li><a href="#come-ranka">Come ranka, in pratica</a></li>
+    <li><a href="#surface">Le sei superfici</a></li>
+    <li><a href="#spinta">Cosa significa "spinta"</a></li>
+    <li><a href="#bacino">Reach &lt; follower è normale</a></li>
+    <li><a href="#story-17">Esempio: la story del 17 maggio</a></li>
+    <li><a href="#miti">Miti da disimparare</a></li>
+    <li><a href="#pulp">Conseguenze per The Pulp</a></li>
+  </ol>
+</nav>
+
+<h2 id="non-uno"><span class="num">01</span>Non c'è <em>un</em> algoritmo</h2>
+<div class="claim">
+  Instagram ha sei ranking models diversi, uno per ogni superficie del feed.
+  Ottimizzano cose diverse. Confondere "spinta del feed" con "spinta dei reel"
+  è il primo errore.
+</div>
+<p>
+  Quando si dice "l'algoritmo di IG" si intende, semplificando, un modello di
+  ranking che decide in che ordine mostrarti i contenuti. Ma le superfici dove
+  consumi IG sono distinte, e ognuna ha il suo modello:
+</p>
+<table class="kv">
+  <thead><tr><th>superficie</th><th>cosa ranka</th><th>obiettivo principale</th></tr></thead>
+  <tbody>
+    <tr><td>Feed home</td><td>post di chi segui</td><td>tempo speso, commenti, saved</td></tr>
+    <tr><td>Reels</td><td>video, mix di chi segui e no</td><td>watch time, replay, share</td></tr>
+    <tr><td>Explore</td><td>quasi solo non-follow</td><td>affinità per categoria</td></tr>
+    <tr><td>Stories tray</td><td>storie di chi segui</td><td>chi guardi più spesso</td></tr>
+    <tr><td>Hashtag / Location</td><td>contenuti di quel tag o luogo</td><td>recency × performance</td></tr>
+    <tr><td>Search</td><td>account e contenuti per query</td><td>match testuale × autorità</td></tr>
+  </tbody>
+</table>
+<p>
+  Ogni superficie può "spingere" o "frenare" un tuo contenuto in modo
+  indipendente. Un reel può andare bene su Reels (a non-follower) e male su
+  Feed (a chi ti segue). Non ce ne accorgiamo perché vediamo solo il totale.
+</p>
+
+<h2 id="cosa-vuole"><span class="num">02</span>Cosa vuole massimizzare</h2>
+<p>
+  Tutti i ranking di IG vivono dentro un solo obiettivo aziendale: tenere
+  l'utente sull'app il più a lungo possibile. Tradotto in metriche di prodotto:
+</p>
+<ul>
+  <li><strong>Tempo speso</strong> — più scorri, più ads vendono.</li>
+  <li><strong>Engagement attivo</strong> — commenti, saved, share. Sono i segnali "forti": indicano che il contenuto ti ha mosso, non solo "intrattenuto".</li>
+  <li><strong>Sessioni che ritornano</strong> — se chiudo l'app subito, l'algoritmo ha sbagliato a propormi contenuti.</li>
+</ul>
+<p>
+  Per ogni post candidato, il modello stima la probabilità che tu compia
+  certe azioni: <em class="term">P(salva)</em>, <em class="term">P(condividi)</em>,
+  <em class="term">P(commenti)</em>, <em class="term">P(watch completo)</em>,
+  <em class="term">P(skip rapido)</em>. Poi le combina con pesi (i "valori"
+  che IG attribuisce a ciascuna azione) in un punteggio finale. I post col
+  punteggio più alto vincono lo slot.
+</p>
+<p>
+  Da circa il 2022 il like è stato <strong>de-prioritizzato</strong>:
+  conta poco rispetto a saved e share. Saved e share sono i due segnali che
+  IG considera "ad alto valore" perché impegnano l'utente (devi decidere di
+  archiviare o di passarlo a qualcuno).
+</p>
+
+<h2 id="segnali"><span class="num">03</span>I segnali che usa</h2>
+<p>
+  Per stimare quelle probabilità il modello guarda tante variabili. Le tre
+  famiglie principali:
+</p>
+<h3>Storico interazione utente ↔ creator</h3>
+<p>
+  Se hai messo like, salvato, commentato o anche solo aperto contenuti di
+  quell'account di recente, sei più probabile destinatario dei suoi prossimi
+  post. È il motivo per cui i primi follower attivi di un account contano
+  sproporzionalmente: definiscono chi "è interessato".
+</p>
+<h3>Affinità contenuto ↔ utente</h3>
+<p>
+  Embedding del contenuto (immagine, audio, testo della caption, hashtag,
+  argomenti riconosciuti) confrontati con il "profilo di gusto" dell'utente.
+  È quello che fa funzionare Explore e i reel da non-follower: IG non sa
+  davvero cosa c'è nel video, ma sa che chi guarda video simili li
+  apprezza.
+</p>
+<h3>Performance iniziale del post</h3>
+<p>
+  Nei primi 30-60 minuti il post viene mostrato a un sottoinsieme dei tuoi
+  follower più attivi. Se quel campione interagisce (saved, share, watch
+  completo), il modello aumenta la stima di valore e lo distribuisce più
+  largamente. Se i primi salgono e skippano, frena. È un meccanismo di
+  <strong>test-and-amplify</strong>: ogni post fa un "esamino" appena uscito.
+</p>
+<p>
+  Altri segnali minori: recency (i contenuti vecchi vengono mostrati di
+  meno), tipo di contenuto (reel ha un suo proprio canale di distribuzione),
+  device, lingua, location dichiarata.
+</p>
+
+<h2 id="come-ranka"><span class="num">04</span>Come ranka, in pratica</h2>
+<p>
+  Il loop, per ogni slot del feed che devi vedere:
+</p>
+<ol>
+  <li>IG raccoglie un <strong>candidate pool</strong> di alcune centinaia di contenuti possibili (di chi segui + Explore-like).</li>
+  <li>Per ognuno calcola un vettore di probabilità <em class="term">{P(save), P(share), P(comment), P(watch), P(skip)}</em>.</li>
+  <li>Le combina in un singolo <strong>punteggio</strong> con pesi propri.</li>
+  <li>Ordina e prende il top-N.</li>
+  <li>Vede in tempo reale cosa fai con quei contenuti. Aggiorna i tuoi profili interni di gusto.</li>
+</ol>
+<p>
+  Non c'è un "punto" globale di un post: la stessa identica foto ha un
+  punteggio diverso per ogni utente, perché il modello calcola le
+  probabilità di azione per <em>quel</em> utente specifico.
+</p>
+
+<h2 id="surface"><span class="num">05</span>Le sei superfici, più nel dettaglio</h2>
+<h3>Feed home</h3>
+<p>
+  Ordinato per probabilità di interazione attiva (save, comment, share). I
+  post di account con cui non interagisci da settimane vengono naturalmente
+  spinti giù. Sotto-feed "Following" / "Favourites" cambia il pool ma non la
+  logica di base.
+</p>
+<h3>Reels</h3>
+<p>
+  Misto follow / non-follow, peso dominante a <strong>watch time</strong> e
+  <strong>replay</strong>. Lo share via DM ha un peso esagerato: un reel
+  condiviso da molti riceve un boost massiccio perché "interessa abbastanza
+  da girarlo a un amico".
+</p>
+<h3>Explore</h3>
+<p>
+  Quasi solo non-follow. Il modello qui è puro recommender: cerca contenuti
+  che assomigliano a quelli che salvi/guardi a fondo. Per finirci, in genere
+  serve un post che ha già <em>performato</em> bene sul Feed o sui Reels — è
+  un effetto a cascata, non una promozione automatica.
+</p>
+<h3>Stories tray</h3>
+<p>
+  L'ordine dei cerchietti in alto non è cronologico: dipende da quanto
+  guardi quell'account. I primi 5-7 sono i tuoi "preferiti impliciti". Le
+  storie sotto al 7° posto vengono viste molto meno (la gente non scrolla
+  fino in fondo). Uno dei motivi per cui certe storie escono dal bacino
+  follower: chi le condivide in DM o le ripubblica con sticker mention.
+</p>
+<h3>Hashtag e Location</h3>
+<p>
+  Liste separate, simili a una ricerca. Negli ultimi anni il loro peso
+  <strong>come driver di reach è crollato</strong>: IG li ha de-prioritizzati
+  come canale di scoperta in favore di Reels ed Explore.
+</p>
+<h3>Search</h3>
+<p>
+  Match testuale sul nome account / bio / caption, ranked per autorità
+  (follower, engagement, verifica). Conta solo se la gente ti cerca per
+  nome.
+</p>
+
+<h2 id="spinta"><span class="num">06</span>Cosa significa <em>"spinta dell'algoritmo"</em></h2>
+<div class="claim">
+  "L'algoritmo mi ha spinto" è una traduzione semplificata di: il modello,
+  visti i segnali iniziali, ha aumentato la dimensione del pool a cui
+  mostrare il contenuto.
+</div>
+<p>
+  In termini misurabili, succede una cosa sola: <strong>reach &gt; baseline</strong>.
+  La baseline è il numero di follower che IG normalmente raggiunge con un
+  tuo contenuto medio. Per The Pulp, oggi, è circa il 35-50% dei follower
+  (la maggior parte degli account piccoli vivono lì). Quando reach
+  &gt; follower, l'algoritmo ti ha messo davanti a non-follower.
+</p>
+<h3>Le tre vie d'uscita dal bacino follower</h3>
+<ul>
+  <li><strong>Share in DM</strong>. Qualcuno l'ha reinviato in chat. La persona che lo apre conta come reach extra. È il segnale singolo più forte: predice quasi sempre reach sopra-follower.</li>
+  <li><strong>Reels su non-follower</strong>. Il reel finisce nei feed di Explore/Reels di chi non ti segue. Decisione algoritmica, basata su watch completion e replay nei primi minuti.</li>
+  <li><strong>Sticker di scoperta sulle storie</strong>. Hashtag, location, mention — entrano in surface dedicate (story-by-location, story-by-hashtag). Mention/tag di altri account: se quello ti repubblica, prendi la sua audience.</li>
+</ul>
+<p>
+  Esiste anche la via opposta: <strong>de-amplification</strong>. Se nel primo
+  test molti utenti fanno skip rapido, segnano "non mi interessa", o
+  nascondono, il modello taglia la distribuzione anche tra i tuoi follower.
+  Non è uno "shadowban": è solo che il punteggio del post resta basso.
+</p>
+
+<h2 id="bacino"><span class="num">07</span>Reach &lt; follower è normale, non un problema</h2>
+<p>
+  Una sorpresa frequente per chi guarda i numeri per la prima volta: un post
+  spesso raggiunge il <strong>40-60% dei propri follower</strong>, non il 100%.
+  Non è un bug. È così per tutti, e i conti tornano:
+</p>
+<ul>
+  <li>I tuoi follower non aprono IG tutti contemporaneamente. Ogni giorno solo una frazione apre l'app.</li>
+  <li>L'algoritmo del Feed sceglie i post più "rilevanti" per quel singolo utente. Se sei attivo nella sua bolla, esci. Se no, ti salta.</li>
+  <li>Molti follower sono inattivi da mesi, o bot dormienti.</li>
+</ul>
+<p>
+  La regola pratica: per un account piccolo (sotto 1.000 follower), il
+  <em>reach del feed</em> sta normalmente tra il <strong>20% e il 60%</strong> del
+  follower count. Se è sotto al 15% per più contenuti consecutivi, c'è un
+  problema (contenuto fuori-bolla, o effettivo calo di affinità). Sopra al
+  100% = sei uscito dal bacino, vale la pena capire perché.
+</p>
+
+<h2 id="story-17"><span class="num">08</span>Esempio dai dati: la story del 17 maggio</h2>
+<p>
+  Caso pratico osservato sull'archivio Turso di The Pulp. Il 17 maggio 2026,
+  una sola story tra ~60 pubblicate in 10 giorni è esplosa:
+</p>
+<div class="data">
+  <div class="h">story_snapshot · 17 mag 2026 12:42 ora Roma</div>
+  <pre>reach        = 597     ← 5.0× la media (mediana ~91 negli ultimi 30 giorni)
+replies      = 0
+navigation   = 119     ← retention buona
+shares       = 7       ← anomalo: baseline 0-1
+followers    = 494 (quel giorno)</pre>
+</div>
+<p>
+  Il segnale chiave è <strong>shares=7</strong>: sette persone hanno reinviato
+  la story in DM. Ogni apertura DM da non-follower conta come reach extra. La
+  pattern regge sull'intero dataset:
+</p>
+<table class="kv">
+  <thead><tr><th>story</th><th>shares</th><th>reach</th><th>vs follower</th></tr></thead>
+  <tbody>
+    <tr><td>media baseline</td><td>0-1</td><td>~91</td><td>~18%</td></tr>
+    <tr><td>14 mag 14:18</td><td>1</td><td>161</td><td>+33%</td></tr>
+    <tr><td>19 mag 13:15</td><td>2</td><td>211</td><td>+43%</td></tr>
+    <tr><td>17 mag 12:42</td><td>7</td><td>597</td><td>+121%</td></tr>
+  </tbody>
+</table>
+<p>
+  La <strong>regola predittiva</strong>: <em class="term">shares &gt; 0 ≈ reach sopra-follower</em>.
+  Per le storie è quasi infallibile. Per i post in feed la stessa logica
+  vale, declinata su share + saved.
+</p>
+
+<h2 id="miti"><span class="num">09</span>Miti da disimparare</h2>
+
+<div class="myth">
+  <span class="tag">mito</span>
+  <p>"Posta alle 18 di martedì, è il best time."</p>
+</div>
+<div class="truth">
+  <p>
+    Il best time esiste, ma è specifico della <strong>tua</strong> audience. Le
+    regole globali ("18-21" o "weekend al mattino") sono medie su tutto IG,
+    poco utili. La heatmap del dashboard usa il reach storico dei tuoi post:
+    quello è il tuo best time, non un articolo di Forbes.
+  </p>
+</div>
+
+<div class="myth">
+  <span class="tag">mito</span>
+  <p>"Più hashtag = più reach."</p>
+</div>
+<div class="truth">
+  <p>
+    Dal 2022 in poi gli hashtag sono <strong>de-prioritizzati</strong>. Aiutano
+    marginalmente sulla discovery via search di tag, ma non sono un segnale
+    di ranking. Tre rilevanti &gt; trenta a caso.
+  </p>
+</div>
+
+<div class="myth">
+  <span class="tag">mito</span>
+  <p>"Se non posti ogni giorno, l'algoritmo ti punisce."</p>
+</div>
+<div class="truth">
+  <p>
+    Frequenza alta senza qualità peggiora il CTR medio e <strong>abbassa la
+    distribuzione</strong> del prossimo post. Meglio 2-3 contenuti curati a
+    settimana che 7 di filler. La cadenza buona è quella che tiene alti
+    saved e share.
+  </p>
+</div>
+
+<div class="myth">
+  <span class="tag">mito</span>
+  <p>"Sono in shadowban."</p>
+</div>
+<div class="truth">
+  <p>
+    Lo shadowban esplicito esiste solo per contenuto borderline (nudità,
+    misinformazione, copyright). Nella stragrande maggioranza dei casi quello
+    che viene chiamato "shadowban" è <strong>de-amplification organica</strong>:
+    skip alti, saved bassi, il modello smette di spingere. Non è una
+    punizione, è il loop che funziona.
+  </p>
+</div>
+
+<div class="myth">
+  <span class="tag">mito</span>
+  <p>"I like contano ancora come prima."</p>
+</div>
+<div class="truth">
+  <p>
+    Non più. Da diversi anni il peso dei like nel ranking è basso. Saved e
+    share pesano molto di più, perché sono azioni "costose" (l'utente decide
+    di archiviare o di passarlo). Il like è un'azione automatica, troppo
+    rumorosa per essere predittiva.
+  </p>
+</div>
+
+<h2 id="pulp"><span class="num">10</span>Conseguenze per The Pulp</h2>
+<div class="pulp-call">
+  <div class="label">implicazioni concrete</div>
+  <p>
+    Tradotto in pratica per un account editoriale-letterario da ~500 follower:
+  </p>
+</div>
+<ul>
+  <li><strong>I primi 30-60 minuti contano</strong>. Se la community core non interagisce subito (saved, commenti veri, share in DM), il post resta nel bacino e non esce.</li>
+  <li><strong>Ottimizza per saves e shares, non per like</strong>. La quote-card o la frase forte che la gente salva o passa in DM è il formato ad alto valore per IG.</li>
+  <li><strong>Le stories con sticker di mention/tag</strong> verso altri account aprono la porta a reposts → uscita dal bacino. La story del 17 mag a 597 reach è esattamente questo meccanismo.</li>
+  <li><strong>Reach 40-60% del follower è il normale, non un problema</strong>. Cercare il "100% dei follower" è cercare un'illusione.</li>
+  <li><strong>L'algoritmo non distingue qualità letteraria da slop</strong>. Distingue completion rate, save, share. Il job editoriale è far convergere "voce buona" con "contenuto che la gente passa in chat".</li>
+</ul>
+
+<hr class="sec">
+
+<footer class="page">
+  <div>
+    wiki / concepts / instagram-algorithm.html<br>
+    versione 2026-05-20 · per chi non lo sa
+  </div>
+  <div>
+    vedi anche:
+    <a href="reach-deduplication.md">reach-deduplication</a> ·
+    <a href="engagement-rate.md">engagement-rate</a> ·
+    <a href="post-growth-curve.md">post-growth-curve</a>
+  </div>
+</footer>
+
+</div>
+</body>
+</html>

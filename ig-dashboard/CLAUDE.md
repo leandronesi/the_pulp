@@ -176,7 +176,7 @@ Invocabili via `npm run <nome>` dalla root di `ig-dashboard/`:
 |---|---|---|
 | `npm run init-db` | [scripts/init-db.js](scripts/init-db.js) | Apre/crea il DB (Turso o locale), applica schema, stampa conteggi. Idempotente. |
 | `npm run snapshot` | [scripts/snapshot.js](scripts/snapshot.js) | **Full snapshot**: fetch completo → `daily_snapshot`, `post` + `post_snapshot` (tutti i 30), `audience_snapshot`. Pensato per cron giornaliero. |
-| `npm run snapshot:fresh` | [scripts/snapshot.js](scripts/snapshot.js) `--fresh-only` | **Fresh snapshot**: solo post pubblicati negli ultimi 7gg (configurabile via `FRESH_WINDOW_DAYS`), solo `post` + `post_snapshot`. Pensato per cron ogni 4h per curve di crescita fini. |
+| `npm run snapshot:fresh` | [scripts/snapshot.js](scripts/snapshot.js) `--fresh-only` | **Fresh snapshot**: solo post pubblicati negli ultimi 7gg (configurabile via `FRESH_WINDOW_DAYS`), solo `post` + `post_snapshot`. Pensato per cron orario per curve di crescita fini. |
 | `npm run export-json` | [scripts/export-json.js](scripts/export-json.js) | Pre-renderizza `public/data.json` con 3 range (7/30/90g) per il deploy GitHub Pages. Graph API + Turso (per history). |
 | `npm run briefing` | [scripts/briefing.js](scripts/briefing.js) | Briefing (default 7g) leggendo Turso + OpenAI per sezioni narrative. Output markdown in `reports/briefing-YYYY-MM-DD-Nd.md`. Flag: `--period=7d\|14d\|30d\|90d`, `--output=file\|stdout`, `--no-llm`. Env: `OPENAI_API_KEY`, `OPENAI_MODEL` (default `gpt-5.4-mini`). |
 
@@ -231,7 +231,7 @@ Due workflow in [.github/workflows/](../.github/workflows/) runnano indipendente
 | Workflow | Cron | Mode | Cattura |
 |---|---|---|---|
 | [snapshot-daily.yml](../.github/workflows/snapshot-daily.yml) | `0 22 * * *` (22:00 UTC) | full | Tutto: profilo, totali, 30 post, audience |
-| [snapshot-fresh.yml](../.github/workflows/snapshot-fresh.yml) | `5 */4 * * *` (ogni 4h, offset 5min) | fresh-only | Solo post pubblicati negli ultimi 7gg |
+| [snapshot-fresh.yml](../.github/workflows/snapshot-fresh.yml) | `5 * * * *` (ogni ora al minuto :05) | fresh-only | Solo post pubblicati negli ultimi 7gg |
 
 Entrambi hanno `workflow_dispatch` → trigger manuale dalla UI GitHub (tab **Actions**).
 

@@ -34,6 +34,9 @@ Artefatto persistente e compondente di conoscenza sul progetto. Pattern Karpathy
 - [concepts/reach-deduplication.md](concepts/reach-deduplication.md) — Perché `sum(daily reach) ≠ reach del range`
 - [concepts/post-growth-curve.md](concepts/post-growth-curve.md) — Come `post_snapshot` registra la crescita di un post
 - [concepts/token-lifecycle.md](concepts/token-lifecycle.md) — Short-lived → long-lived → Page token, rinnovi
+- [concepts/instagram-algorithm.html](concepts/instagram-algorithm.html) — L'algoritmo di Instagram spiegato a chi non lo sa (HTML, Karpathy-style)
+- [concepts/algoritmo-per-boomers.html](concepts/algoritmo-per-boomers.html) — L'algoritmo di Instagram per Mimmo-boomer: manualino operativo per la redazione, format-by-format
+- [concepts/dashboard-workflow.html](concepts/dashboard-workflow.html) — Workflow end-to-end del dashboard IG: 6 stage, 23 nodi interattivi (trigger → fetch → Turso → output)
 
 ### Audit (snapshot di uno stato in una data)
 - [audits/pulp-audience-2026-04-24.md](audits/pulp-audience-2026-04-24.md) — Prima fotografia di audience completa

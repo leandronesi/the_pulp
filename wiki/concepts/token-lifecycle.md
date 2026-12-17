@@ -52,7 +52,7 @@ Risposta include array di Page collegate all'user. `data[0].access_token` è il 
   - L'app Meta viene disabilitata da Meta
   - L'utente perde i ruoli sulla Page (es. rimosso come admin)
 - Errore 401 / code 190 → rigenerare.
-- **Data access 90gg**: anche col Page token "Mai", Meta assegna `data_access_expires_at` a 90 giorni dall'ultima autorizzazione dell'utente. Si rinnova solo se l'utente (Sara) rifà "Generate Access Token" sull'app. Controlla la data nel Debugger.
+- **Data access 90gg**: anche col Page token "Mai", Meta assegna `data_access_expires_at` a 90 giorni dall'ultima autorizzazione dell'utente. Si rinnova solo se l'utente (Sara) rifà l'autorizzazione completa. Se l'app è già autorizzata, "Generate Access Token" non mostra il popup e **non** rinnova la finestra: Sara deve prima rimuovere The Pulp da Facebook → Impostazioni → App e siti web, poi rigenerare. Controlla la data nel Debugger sul token di Sara **prima** di estenderlo (deve dire ~3 mesi). Il Page token finale va verificato: `expires_at` = 0 (se è a +1h, `me/accounts` è stato chiamato col token corto invece che con quello esteso).
 - **Cron GitHub spenti**: se il repo resta 60gg senza commit, GitHub disabilita i workflow schedulati (`disabled_inactivity`). Sintomo identico a un token morto. Riattivare con `gh workflow enable <file>.yml`.
 
 ## Chi fa cosa

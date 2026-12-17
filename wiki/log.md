@@ -12,6 +12,14 @@ Tipi di kind:
 
 ---
 
+## [2026-12-17] note | Rinnovo data access 90gg: serve rimuovere l'app prima di rigenerare
+
+Nuovo Page token in `IG_PAGE_TOKEN`: `expires_at=0`, **`data_access_expires_at` = 2027-03-17**. Snapshot full lanciato a mano: OK, 598 follower, 0 metric_errors.
+
+Due trappole viste oggi. (1) Il primo "Generate Access Token" di Sara ha dato uno short-lived nuovo ma col data access ancora al 21/12: l'app era già autorizzata, Meta non ha mostrato il popup e non ha rinnovato la finestra. Si è sbloccato solo dopo che Sara ha **rimosso The Pulp** da Facebook → App e siti web e rigenerato (Debugger: "Origine: Web"). (2) Due volte `me/accounts` è stato chiamato col token corto invece che con quello esteso → Page token con `expires_at` a +1h. Il token esteso è quello verde sotto "Estendi token di accesso", diverso da quello di Sara. Verificare sempre il Page token con `debug_token` (`expires_at` deve essere 0) prima di salvarlo.
+
+**Prossima scadenza: 2027-03-17.** Ripetere entro inizio marzo.
+
 ## [2026-11-30] note | Cron spenti per inattività (2a volta) + backfill 22→29 nov + keepalive
 
 Stesso guasto del 22/09: i 3 workflow in `disabled_inactivity`, ultimo run riuscito 2026-11-22 (ultimo commit su `main` 2026-09-22 → soglia 60gg). Riabilitati con `gh workflow enable`, lanciati a mano snapshot full + publish.
